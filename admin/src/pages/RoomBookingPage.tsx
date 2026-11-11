@@ -92,7 +92,7 @@ export const RoomBookingPage: React.FC = () => {
     <div className="pl-64 pt-16 min-h-screen bg-slate-50 p-8">
       <Header
         title="Quản lý & Sơ đồ Phòng"
-        primaryActionLabel="Đặt Phòng Mới"
+        primaryActionLabel="Thêm Phòng"
         onPrimaryAction={() => alert("Mở Form Đặt Phòng Mới")}
       />
 

@@ -48,6 +48,17 @@ const bookingSchema = new Schema(
       enum: ["pending", "paid", "failed"],
       default: "pending",
     },
+    roomUnitId: {
+      type: Schema.Types.ObjectId,
+      ref: "RoomUnit", // ⚠ Cho phép populate roomUnitId
+      default: null,
+      index: true,
+    },
+    bookingStatus: {
+      type: String,
+      enum: ["confirmed", "checked_in", "checked_out", "cancelled"],
+      default: "confirmed",
+    },
   },
   { timestamps: true },
 );
