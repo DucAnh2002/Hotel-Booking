@@ -9,7 +9,15 @@ export interface RoomContextType {
 
   addToBookingCart: (roomId: string) => Promise<void> | void
 
-  bookRoom: (data: { roomId: string; checkInDate: string; checkOutDate: string; guests: number }) => Promise<void>
+  bookRoom: (data: {
+    guestName: string
+    guestEmail: string
+    guestPhone: string
+    roomId: string
+    checkInDate: string
+    checkOutDate: string
+    guests: number
+  }) => Promise<void>
   savePaymentBooking: (data: {
     roomId: string
     checkInDate: string

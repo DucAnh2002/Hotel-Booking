@@ -8,6 +8,9 @@ import { bookingApi } from '../api/booking.api'
 import type { RoomType } from '../types/room.type'
 
 interface CheckoutState {
+  guestName: string
+  guestEmail: string
+  guestPhone: string
   checkInDate: string
   checkOutDate: string
   guests: number
@@ -28,11 +31,18 @@ const CheckoutPage = () => {
 
   // Dữ liệu chuyển từ trang trước
   const state = location.state as CheckoutState | null
-
+  console.log('CHECKOUT LOCATION STATE:', location.state)
   const checkInDate = state?.checkInDate ?? ''
   const checkOutDate = state?.checkOutDate ?? ''
   const guests = state?.guests ?? 1
-
+  const guestName = state?.guestName?.trim() ?? ''
+  const guestEmail = state?.guestEmail?.trim() ?? ''
+  const guestPhone = state?.guestPhone?.trim() ?? ''
+  console.log('CHECKOUT CUSTOMER DATA:', {
+    guestName,
+    guestEmail,
+    guestPhone
+  })
   // State
   const [hotel, setHotel] = useState<RoomType | null>(null)
   const [totalPrice, setTotalPrice] = useState(0)
@@ -176,6 +186,9 @@ const CheckoutPage = () => {
 
       const result = await bookingApi.bookRoom(apiClient, {
         roomId: String(hotel._id),
+        guestName,
+        guestEmail,
+        guestPhone,
         checkInDate,
         checkOutDate,
         guests,
@@ -208,6 +221,9 @@ const CheckoutPage = () => {
     timeLeft,
     totalPrice,
     apiClient,
+    guestName,
+    guestEmail,
+    guestPhone,
     checkInDate,
     checkOutDate,
     guests,

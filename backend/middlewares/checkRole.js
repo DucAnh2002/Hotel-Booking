@@ -2,6 +2,12 @@ const checkRole = (...allowedRoles) => {
   return (req, res, next) => {
     try {
       const user = req.dbUser;
+      console.log("========== ROLE DEBUG ==========");
+      console.log("User found:", Boolean(user));
+      console.log("User role:", user?.role);
+      console.log("Allowed roles:", allowedRoles);
+      console.log("Role type:", typeof user?.role);
+      console.log("================================");
 
       if (!user) {
         return res.status(401).json({

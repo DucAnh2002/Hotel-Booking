@@ -14,7 +14,7 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const userRoutes = require("./routes/userRoutes");
 const amenityRoutes = require("./routes/amenityRoutes");
-
+const roomUnitRoutes = require("./routes/roomUnitRoutes");
 // app config
 const app = express();
 const server = http.createServer(app);
@@ -51,7 +51,7 @@ app.use("/api/v1/payment", paymentRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/admin/dashboard", dashboardRoutes);
 app.use("/api/v1/amenities", amenityRoutes);
-
+app.use("/api/v1/room-units", roomUnitRoutes);
 // Static files
 app.use("/upload", express.static(path.join(__dirname, "upload")));
 app.get("/", (req, res) => {

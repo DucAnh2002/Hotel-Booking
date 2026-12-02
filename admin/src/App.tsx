@@ -12,6 +12,9 @@ import { RevenuePage } from "./pages/RevenuePage";
 import { WelcomePage } from "./pages/WelcomePage";
 import StaffManagerment from "./pages/StaffManagerment";
 
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = React.useState<string>("/dashboard");
   const { isAuthenticated, isLoading } = useAuth0();
@@ -43,6 +46,15 @@ const App: React.FC = () => {
           <Route path="/staff" element={<StaffManagerment />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop
+          closeOnClick
+          pauseOnHover
+          theme="colored"
+        />
       </main>
     </div>
   );

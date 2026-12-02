@@ -3,6 +3,25 @@ const Schema = mongoose.Schema;
 
 const bookingSchema = new Schema(
   {
+    guestName: {
+      type: String,
+      trim: true,
+      required: true,
+    },
+
+    guestEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      required: true,
+    },
+
+    guestPhone: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     userId: {
       type: String,
       required: true, // lấy từ req.user.sub
@@ -47,6 +66,17 @@ const bookingSchema = new Schema(
       type: String,
       enum: ["pending", "paid", "failed"],
       default: "pending",
+    },
+    roomUnitId: {
+      type: Schema.Types.ObjectId,
+      ref: "RoomUnit", // ⚠ Cho phép populate roomUnitId
+      default: null,
+      index: true,
+    },
+    bookingStatus: {
+      type: String,
+      enum: ["confirmed", "checked_in", "checked_out", "cancelled"],
+      default: "confirmed",
     },
   },
   { timestamps: true },

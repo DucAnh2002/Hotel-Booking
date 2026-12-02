@@ -1,6 +1,9 @@
 import type { AxiosInstance } from 'axios'
 
 export interface BookRoomInput {
+  guestName: string
+  guestEmail: string
+  guestPhone: string
   roomId: string
   checkInDate: string
   checkOutDate: string

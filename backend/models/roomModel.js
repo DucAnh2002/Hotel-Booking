@@ -32,8 +32,24 @@ const roomSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    isActive: {
+      type: Boolean,
+      defaut: true,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
+);
+
+// Không cho phép trùng tên loại phòng, không phân biệt hoa /thường.
+roomSchema.index(
+  { roomType: 1 },
+  {
+    unique: true,
+    collation: {
+      locate: "en",
+      strength: 2,
+    },
+  },
 );
 
 module.exports = mongoose.model("Room", roomSchema);
