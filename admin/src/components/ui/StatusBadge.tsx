@@ -2,6 +2,8 @@ import React from "react";
 
 type BadgeStatus =
   | "occupied"
+  | "reserved"
+  | "upcoming"
   | "vacant"
   | "cleaning"
   | "maintenance"
@@ -22,11 +24,25 @@ interface ConfigItem {
 
 const statusMap: Record<BadgeStatus, ConfigItem> = {
   occupied: {
-    label: "Có Khách",
+    label: "Có khách",
     bg: "bg-emerald-50",
     text: "text-emerald-700",
     border: "border-emerald-200",
     dot: "bg-emerald-500",
+  },
+  reserved: {
+    label: "Đã đặt",
+    bg: "bg-blue-50",
+    text: "text-blue-700",
+    border: "border-blue-200",
+    dot: "bg-blue-500",
+  },
+  upcoming: {
+    label: "Sắp nhận phòng",
+    bg: "bg-ping-400",
+    text: "text-black-600",
+    border: "Border-radius-20 border-yellow-700",
+    dot: "bg-blue-200",
   },
   vacant: {
     label: "Phòng trống",
@@ -93,19 +109,23 @@ const statusMap: Record<BadgeStatus, ConfigItem> = {
   },
 };
 
-export const StatusBadge: React.FC<{
+interface StatusBadgeProps {
   status: BadgeStatus;
   customLabel?: string;
-}> = ({ status, customLabel }) => {
-  const config = statusMap[status] || statusMap.vacant;
+}
+
+export const StatusBadge: React.FC<StatusBadgeProps> = ({
+  status,
+  customLabel,
+}) => {
+  const config = statusMap[status] ?? statusMap.vacant;
 
   return (
     <span
-      className={
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${config.text} ${config.border}"
-      }
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${config.bg} ${config.text} ${config.border}`}
     >
-      <span className={"w-1.5 h-1.5 rounded-full #{config.dot}"} />
+      <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+      {customLabel ?? config.label}
     </span>
   );
 };

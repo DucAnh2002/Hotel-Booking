@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from 'react'
-import { RoomContext } from './index.ts'
 import { useAuth0 } from '@auth0/auth0-react'
-import { useAuthApi } from '../hooks/useAuth.ts'
-import { bookingApi } from '../api/booking.api.ts'
 import { toast } from 'react-toastify'
 import { confirmAlert } from 'react-confirm-alert'
 import 'react-confirm-alert/src/react-confirm-alert.css'
 
+import { useAuthApi } from '../hooks/useAuth.ts'
+import { bookingApi } from '../api/booking.api.ts'
+
+import { RoomContext } from './index.ts'
 import type { RoomType } from '../types/room.type.ts'
 import type { BookingType } from '../types/booking.type.ts'
 import type { RoomProviderProps } from '../types/room-context.type.ts'
@@ -59,7 +60,15 @@ const RoomContextProvider = ({ children }: RoomProviderProps) => {
   }
 
   // Đặt phòng
-  const bookRoom = async (data: { roomId: string; checkInDate: string; checkOutDate: string; guests: number }) => {
+  const bookRoom = async (data: {
+    guestName: string
+    guestEmail: string
+    roomId: string
+    checkInDate: string
+    checkOutDate: string
+    guestPhone: string
+    guests: number
+  }) => {
     try {
       await bookingApi.bookRoom(apiClient, data)
       toast.success('Đặt phòng thành công!')

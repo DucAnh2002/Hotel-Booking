@@ -7,6 +7,7 @@ const bookingEmailTemplate = require("../utils/emailTemplate");
 const allocateRoomUnit = require("../utils/roomUnitAllocation");
 const axios = require("axios");
 
+const RoomUnit = require("../models/roomUnitModel");
 // Helper tạo lỗi có HTTP status
 const createHttpError = (message, statusCode) => {
   const error = new Error(message);
@@ -35,8 +36,6 @@ const getUserEmail = async (token) => {
 
 // BOOK ROOM
 const bookRoom = async (req, res) => {
-  console.log("HEADERS:", req.headers);
-  console.log("USER CHECK", req.auth);
   let session;
 
   try {
@@ -57,13 +56,29 @@ const bookRoom = async (req, res) => {
     console.log("USER EMAIL:", userEmail);
 
     // 2. Lấy dữ liệu từ Customer Frontend
-    const { roomId, checkInDate, checkOutDate, guests, paymentMethod } =
-      req.body;
+    const {
+      guestName,
+      guestEmail,
+      guestPhone,
+      roomId,
+      checkInDate,
+      checkOutDate,
+      guests,
+      paymentMethod,
+    } = req.body;
 
-    if (!roomId || !checkInDate || !checkOutDate) {
+    if (
+      !roomId ||
+      !checkInDate ||
+      !checkOutDate ||
+      !guestEmail ||
+      !guestName ||
+      !guestPhone
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Vui lòng cung cấp roomId, checkInDate và checkOutDate",
+        message:
+          "Vui lòng cung cấp các thông tin cần thiết: roomId, checkInDate, checkOutDate, guestEmail ,guestName , guestPhone ",
       });
     }
 
@@ -162,6 +177,9 @@ const bookRoom = async (req, res) => {
         // Tạo booking có cả roomId và roomUnitId
         booking = new Booking({
           userId,
+          guestName,
+          guestEmail,
+          guestPhone: guestPhone || "",
           roomId,
           roomUnitId: allocatedRoomUnit._id,
           checkInDate: inDate,
@@ -225,6 +243,217 @@ const bookRoom = async (req, res) => {
     if (session) {
       await session.endSession();
     }
+  }
+};
+
+// CHECK-IN
+const checkInBooking = async (req, res) => {
+  const { bookingId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Booking ID không hợp lệ",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedBooking;
+
+    await session.withTransaction(async () => {
+      const booking = await Booking.findById(bookingId).session(session);
+
+      if (!booking) {
+        const error = new Error("Không tìm thấy booking");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (booking.bookingStatus !== "confirmed") {
+        const error = new Error("Chỉ booking đã xác nhận mới được check-in");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (!booking.roomUnitId) {
+        const error = new Error("Booking chưa được phân bổ phòng vật lý");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const roomUnit = await RoomUnit.findOne({
+        _id: booking.roomUnitId,
+        isActive: true,
+      }).session(session);
+
+      if (!roomUnit) {
+        const error = new Error(
+          "Không tìm thấy phòng hoặc phòng đã ngừng hoạt động",
+        );
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (roomUnit.status !== "available") {
+        const error = new Error(
+          `Không thể check-in: phòng hiện đang ${roomUnit.status}`,
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
+      // Cập nhật có điều kiện để tránh hai nhân viên
+      // cùng check-in một booking đồng thời.
+      const result = await Booking.updateOne(
+        {
+          _id: bookingId,
+          bookingStatus: "confirmed",
+        },
+        {
+          $set: { bookingStatus: "checked_in" },
+        },
+        { session },
+      );
+
+      if (result.modifiedCount !== 1) {
+        const error = new Error("Booking đã được xử lý bởi một nhân viên khác");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      updatedBooking = booking;
+    });
+
+    updatedBooking = await Booking.findById(bookingId)
+      .populate("roomId")
+      .populate("roomUnitId");
+
+    return res.status(200).json({
+      success: true,
+      message: "Check-in thành công",
+      data: updatedBooking,
+    });
+  } catch (error) {
+    console.error("Check-in error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Không thể thực hiện check-in",
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
+// CHECK-OUT
+const checkOutBooking = async (req, res) => {
+  const { bookingId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Booking ID không hợp lệ",
+    });
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedBooking;
+
+    await session.withTransaction(async () => {
+      const booking = await Booking.findById(bookingId).session(session);
+
+      if (!booking) {
+        const error = new Error("Không tìm thấy booking");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (booking.bookingStatus !== "checked_in") {
+        const error = new Error("Chỉ booking đã check-in mới được check-out");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (!booking.roomUnitId) {
+        const error = new Error("Booking không có thông tin phòng vật lý");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const roomUnit = await RoomUnit.findOne({
+        _id: booking.roomUnitId,
+        isActive: true,
+      }).session(session);
+
+      if (!roomUnit) {
+        const error = new Error(
+          "Không tìm thấy phòng hoặc phòng đã ngừng hoạt động",
+        );
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const bookingResult = await Booking.updateOne(
+        {
+          _id: bookingId,
+          bookingStatus: "checked_in",
+        },
+        {
+          $set: { bookingStatus: "checked_out" },
+        },
+        { session },
+      );
+
+      if (bookingResult.modifiedCount !== 1) {
+        const error = new Error("Booking đã được xử lý bởi một nhân viên khác");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      const roomResult = await RoomUnit.updateOne(
+        {
+          _id: roomUnit._id,
+          status: roomUnit.status,
+        },
+        {
+          $set: { status: "cleaning" },
+        },
+        { session },
+      );
+
+      if (roomResult.modifiedCount !== 1) {
+        const error = new Error("Không thể cập nhật trạng thái phòng");
+        error.statusCode = 409;
+        throw error;
+      }
+    });
+
+    updatedBooking = await Booking.findById(bookingId)
+      .populate("roomId")
+      .populate("roomUnitId");
+
+    return res.status(200).json({
+      success: true,
+      message: "Check-out thành công. Phòng đang chờ dọn dẹp.",
+      data: updatedBooking,
+    });
+  } catch (error) {
+    console.error("Check-out error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Không thể thực hiện check-out",
+    });
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -329,6 +558,8 @@ const ListAllOrders = async (req, res) => {
 
 module.exports = {
   bookRoom,
+  checkInBooking,
+  checkOutBooking,
   getMyBookings,
   removeFromBookings,
   listAllBookings,

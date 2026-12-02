@@ -1,6 +1,10 @@
 const express = require("express");
 const router = express.Router();
 
+const checkJwt = require("../middlewares/checkJwt");
+const loadUser = require("../middlewares/loadUser");
+const { checkRole } = require("../middlewares/checkRole");
+
 const {
   getAllRoomUnits,
   getRoomUnitById,
@@ -10,22 +14,26 @@ const {
   deleteRoomUnit,
 } = require("../controllers/roomUnitController");
 
-// GET /api/v1/room-units
-router.get("/", getAllRoomUnits);
+const roomReadAccess = [
+  checkJwt,
+  loadUser,
+  checkRole("admin", "manager", "reception"),
+];
 
-// GET /api/v1/room-units/:id
-router.get("/:id", getRoomUnitById);
+const roomManageAccess = [checkJwt, loadUser, checkRole("admin", "manager")];
 
-// POST /api/v1/room-units
-router.post("/", createRoomUnit);
+const roomStatusAccess = [
+  checkJwt,
+  loadUser,
+  checkRole("admin", "manager", "reception"),
+];
 
-// PUT /api/v1/room-units/:id
-router.put("/:id", updateRoomUnit);
+router.get("/", ...roomReadAccess, getAllRoomUnits);
+router.get("/:id", ...roomReadAccess, getRoomUnitById);
 
-// PATCH /api/v1/room-units/:id/status
-router.patch("/:id/status", updateRoomUnitStatus);
-
-// DELETE /api/v1/room-units/:id
-router.delete("/:id", deleteRoomUnit);
+router.post("/", ...roomManageAccess, createRoomUnit);
+router.put("/:id", ...roomManageAccess, updateRoomUnit);
+router.patch("/:id/status", ...roomStatusAccess, updateRoomUnitStatus);
+router.delete("/:id", ...roomManageAccess, deleteRoomUnit);
 
 module.exports = router;
