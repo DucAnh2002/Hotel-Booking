@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const Booking = require("../models/bookingModel");
-const Order = require("../models/foodModel");
 const Room = require("../models/roomModel");
 const sendEmail = require("../utils/sendEmail");
 const bookingEmailTemplate = require("../utils/emailTemplate");
@@ -537,25 +536,6 @@ const listAllBookings = async (req, res) => {
   }
 };
 
-// Admin: lấy tất cả order đồ ăn
-const ListAllOrders = async (req, res) => {
-  try {
-    const orders = await Order.find();
-
-    res.status(200).json({
-      success: true,
-      data: orders,
-    });
-  } catch (error) {
-    console.error("❌ Lỗi khi lấy danh sách order:", error);
-
-    res.status(500).json({
-      success: false,
-      message: "Lỗi server khi lấy danh sách tất cả order",
-    });
-  }
-};
-
 module.exports = {
   bookRoom,
   checkInBooking,
@@ -563,5 +543,4 @@ module.exports = {
   getMyBookings,
   removeFromBookings,
   listAllBookings,
-  ListAllOrders,
 };

@@ -10,7 +10,7 @@ import {
   Calendar,
   Filter,
 } from "lucide-react";
-import { useStaffManagement } from "../hooks/useStaffManagement";
+import { useStaffManagement } from "../hooks/User/useStaffManagement";
 
 import {
   roleLabels,

@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { useAuthApi } from "../hooks/useAuth";
+import { useAuthApi } from "../hooks/User/useAuth";
 import { userApi } from "../api/user.api";
 import { useAuth0 } from "@auth0/auth0-react";
 

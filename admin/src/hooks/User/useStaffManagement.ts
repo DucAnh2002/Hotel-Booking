@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { toast } from "react-toastify";
 
-import { useUser } from "../hooks/useUser";
-import { useDebounce } from "../hooks/useDebounce";
+import { useUser } from "../User/useUser";
+import { useDebounce } from "../useDebounce";
 
-import type { CreateUserInput, User, UserStatus } from "../types/user.types";
+import type { CreateUserInput, User, UserStatus } from "../../types/user.types";
 
 import {
   EMPTY_STAFF_FORM,
   PAGE_SIZE,
   statusLabels,
-} from "../components/features/staff/constants/staff.constants";
+} from "../../components/features/staff/constants/staff.constants";
 
 export function useStaffManagement() {
   const {
