@@ -4,6 +4,9 @@ export type ButtonVariant =
   | "add-room"
   | "add-room-type"
   | "add-food"
+  | "add-order"
+  | "add-order-item"
+  | "add-menu-item"
   | "primary"
   | "secondary"
   | "danger";
@@ -27,6 +30,15 @@ const variantStyles: Record<ButtonVariant, string> = {
   "add-food":
     "bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500",
 
+  "add-order":
+    "bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500",
+
+  "add-order-item":
+    "bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500",
+
+  "add-menu-item":
+    "bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500",
+
   primary:
     "bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500",
 
@@ -46,6 +58,9 @@ const defaultLabels: Partial<Record<ButtonVariant, string>> = {
   "add-room": "Thêm phòng",
   "add-room-type": "Thêm loại phòng",
   "add-food": "Thêm món ăn",
+  "add-order": "Thêm đơn đặt",
+  "add-order-item": "Thêm món vào đơn",
+  "add-menu-item": "Thêm món vào menu",
 };
 
 function PlusIcon() {

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
-import { apiClient } from "../api/axiosClient";
+import { apiClient } from "../../api/axiosClient";
 
 const AUTH0_AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE;
 
