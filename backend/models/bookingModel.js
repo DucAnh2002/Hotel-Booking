@@ -73,6 +73,11 @@ const bookingSchema = new Schema(
       default: null,
       index: true,
     },
+    checkedInAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
     bookingStatus: {
       type: String,
       enum: ["confirmed", "checked_in", "checked_out", "cancelled"],

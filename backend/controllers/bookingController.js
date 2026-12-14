@@ -312,6 +312,7 @@ const checkInBooking = async (req, res) => {
         },
         {
           $set: { bookingStatus: "checked_in" },
+          checkedInAt: new Date(),
         },
         { session },
       );

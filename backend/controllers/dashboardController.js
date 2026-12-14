@@ -86,27 +86,38 @@ const getDashboardOverview = async (req, res) => {
 
     const { startDate, endDate } = getPeriodRange(period);
 
-    // 1. Thống kê booking và doanh thu đã thanh toán
+    const bookingDateFilter = {
+      checkedInAt: { $gte: startDate, $lt: endDate },
+      bookingStatus: "checked_in",
+    };
+
+    const orderDateFilter = {
+      createdAt: { $gte: startDate, $lt: endDate },
+    };
+
     const [
       bookingCount,
-      revenueResult,
-      recentBookings,
       foodOrderCount,
+      bookingRevenueResult,
+      orderRevenueResult,
+      recentBookings,
       recentFoodOrders,
       roomUnits,
       occupiedRoomUnits,
+      bookingRevenueByDay,
+      orderRevenueByDay,
     ] = await Promise.all([
+      // Số booking được tạo trong kỳ
       Booking.countDocuments({
         createdAt: { $gte: startDate, $lt: endDate },
       }),
 
+      // Số Order được tạo thành công trong kỳ
+      Order.countDocuments(orderDateFilter),
+
+      // Doanh thu Booking: tính tại thời điểm Check-in
       Booking.aggregate([
-        {
-          $match: {
-            paymentStatus: "paid",
-            createdAt: { $gte: startDate, $lt: endDate },
-          },
-        },
+        { $match: bookingDateFilter },
         {
           $group: {
             _id: null,
@@ -115,20 +126,29 @@ const getDashboardOverview = async (req, res) => {
         },
       ]),
 
+      // Doanh thu Order: tính tại thời điểm tạo Order
+      Order.aggregate([
+        { $match: orderDateFilter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$totalPrice" },
+          },
+        },
+      ]),
+
+      // Booking gần đây
       Booking.find()
         .sort({ createdAt: -1 })
         .limit(5)
         .select(
-          "guestName guestEmail roomId roomUnitId totalPrice paymentStatus bookingStatus createdAt",
+          "guestName guestEmail roomId roomUnitId totalPrice paymentStatus bookingStatus checkedInAt createdAt",
         )
         .populate("roomId", "roomType")
         .populate("roomUnitId", "roomNumber")
         .lean(),
 
-      Order.countDocuments({
-        createdAt: { $gte: startDate, $lt: endDate },
-      }),
-
+      // Order gần đây
       Order.find()
         .sort({ createdAt: -1 })
         .limit(5)
@@ -137,13 +157,56 @@ const getDashboardOverview = async (req, res) => {
         )
         .lean(),
 
+      // Danh sách phòng vật lý
       RoomUnit.find({ isActive: true }).select("roomNumber status").lean(),
 
+      // Phòng đang có khách Check-in
       Booking.find({
         bookingStatus: "checked_in",
         roomUnitId: { $ne: null },
       }).distinct("roomUnitId"),
+
+      // Doanh thu Booking theo ngày Check-in
+      Booking.aggregate([
+        { $match: bookingDateFilter },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$checkedInAt",
+                timezone: TIME_ZONE,
+              },
+            },
+            revenue: { $sum: "$totalPrice" },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+
+      // Doanh thu Order theo ngày tạo
+      Order.aggregate([
+        { $match: orderDateFilter },
+        {
+          $group: {
+            _id: {
+              $dateToString: {
+                format: "%Y-%m-%d",
+                date: "$createdAt",
+                timezone: TIME_ZONE,
+              },
+            },
+            revenue: { $sum: "$totalPrice" },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
     ]);
+
+    // 1. Tổng hợp doanh thu
+    const bookingRevenue = bookingRevenueResult[0]?.total || 0;
+    const orderRevenue = orderRevenueResult[0]?.total || 0;
+    const totalRevenue = bookingRevenue + orderRevenue;
 
     // 2. Tình trạng phòng
     const occupiedIds = new Set(occupiedRoomUnits.map((id) => String(id)));
@@ -166,58 +229,54 @@ const getDashboardOverview = async (req, res) => {
       }
     });
 
-    // 3. Doanh thu từng ngày
-    const revenueByDay = await Booking.aggregate([
-      {
-        $match: {
-          paymentStatus: "paid",
-          createdAt: { $gte: startDate, $lt: endDate },
-        },
-      },
-      {
-        $group: {
-          _id: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-              timezone: TIME_ZONE,
-            },
-          },
-          revenue: { $sum: "$totalPrice" },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]);
-
-    const revenueMap = new Map(
-      revenueByDay.map((item) => [item._id, item.revenue]),
+    // 3. Gộp doanh thu Booking và Order theo ngày
+    const bookingRevenueMap = new Map(
+      bookingRevenueByDay.map((item) => [item._id, item.revenue]),
     );
 
-    const revenueChart = buildDateRange(startDate, endDate).map((date) => ({
-      date,
-      revenue: revenueMap.get(date) || 0,
-    }));
+    const orderRevenueMap = new Map(
+      orderRevenueByDay.map((item) => [item._id, item.revenue]),
+    );
+
+    const revenueChart = buildDateRange(startDate, endDate).map((date) => {
+      const booking = bookingRevenueMap.get(date) || 0;
+      const order = orderRevenueMap.get(date) || 0;
+
+      return {
+        date,
+        bookingRevenue: booking,
+        orderRevenue: order,
+        revenue: booking + order,
+      };
+    });
 
     // 4. Trả dữ liệu Dashboard
     return res.status(200).json({
       success: true,
       data: {
         period,
+
         summary: {
-          revenue: revenueResult[0]?.total || 0,
+          revenue: totalRevenue,
+          bookingRevenue,
+          orderRevenue,
           bookingCount,
           foodOrderCount,
           amenityBookingCount: null,
         },
+
         roomStatus,
         revenueChart,
         recentBookings,
         recentFoodOrders,
         upcomingAmenities: [],
       },
+
       meta: {
-        revenueDateField: "createdAt",
-        revenueRule: "Chỉ tính booking có paymentStatus = paid",
+        revenueRules: {
+          booking: "checkedInAt",
+          order: "createdAt",
+        },
         amenityBookingAvailable: false,
       },
     });
