@@ -1,13 +1,18 @@
 const express = require("express");
 const router = express.Router();
-const dashboardController = require("../controllers/dashboardController");
+
+const checkJwt = require("../middlewares/checkJwt");
+const loadUser = require("../middlewares/loadUser");
 const { checkRole } = require("../middlewares/checkRole");
 
-// Route lấy toàn bộ số liệu thống kê cho Dashboard Admin
+const { getDashboardOverview } = require("../controllers/dashboardController");
+
 router.get(
-  "/stats",
-  checkRole("admin", "manager", "reception"),
-  dashboardController.getDashboardStats,
+  "/overview",
+  checkJwt,
+  loadUser,
+  checkRole("admin", "manager"),
+  getDashboardOverview,
 );
 
 module.exports = router;
